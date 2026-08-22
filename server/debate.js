@@ -13,7 +13,7 @@ export function createDebateRunner(apiKey) {
 
     const response = await client.messages.create({
       model: MODEL,
-      max_tokens: 200,
+      max_tokens: 260,
       system,
       messages,
     });
