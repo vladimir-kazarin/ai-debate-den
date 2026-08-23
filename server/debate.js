@@ -14,15 +14,27 @@ export function createDebateRunner(apiKey) {
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 260,
+      thinking: { type: 'disabled' },
       system,
       messages,
     });
 
-    const text = response.content
+    let text = response.content
       .filter((block) => block.type === 'text')
       .map((block) => block.text)
       .join('')
       .trim();
+
+    if (response.stop_reason === 'max_tokens') {
+      const lastSentenceEnd = Math.max(
+        text.lastIndexOf('.'),
+        text.lastIndexOf('!'),
+        text.lastIndexOf('?'),
+      );
+      if (lastSentenceEnd !== -1) {
+        text = text.slice(0, lastSentenceEnd + 1);
+      }
+    }
 
     return {
       speaker: personaId,

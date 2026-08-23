@@ -14,6 +14,10 @@ export function getTally() {
 export function incrementTally(winnerId) {
   const tally = getTally();
   tally[winnerId] = (tally[winnerId] || 0) + 1;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tally));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tally));
+  } catch {
+    // storage unavailable — degrade to a non-persisting in-memory tally rather than blocking the UI
+  }
   return tally;
 }

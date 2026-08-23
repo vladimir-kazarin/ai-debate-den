@@ -1,12 +1,10 @@
 import express from 'express';
-import cors from 'cors';
 import dotenv from 'dotenv';
 import { createDebateRunner } from './debate.js';
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
@@ -40,15 +38,20 @@ app.get('/api/debate', async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
+  let aborted = false;
+  req.on('close', () => { aborted = true; });
+
   const { runDebate } = createDebateRunner(API_KEY);
 
   try {
     for await (const turn of runDebate(topic, resumeTranscript)) {
+      if (aborted) break;
       res.write(`event: turn\ndata: ${JSON.stringify(turn)}\n\n`);
     }
     res.write(`event: done\ndata: {}\n\n`);
   } catch (err) {
-    res.write(`event: debate-error\ndata: ${JSON.stringify({ error: err.message || 'Something went wrong.' })}\n\n`);
+    console.error('Debate generation error:', err);
+    res.write(`event: debate-error\ndata: ${JSON.stringify({ error: 'Pip and Hazel are having trouble finding their words right now.' })}\n\n`);
   } finally {
     res.end();
   }

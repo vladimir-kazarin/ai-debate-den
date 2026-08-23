@@ -1,5 +1,11 @@
 import { getTally, incrementTally } from './tally.js';
 
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
 const PERSONAS_DISPLAY = {
   pip: { name: 'Pip the Fox', emoji: '🦊', color: '#e8834a' },
   hazel: { name: 'Hazel the Owl', emoji: '🦉', color: '#5b4b8a' },
@@ -72,8 +78,8 @@ function renderLanding() {
 function renderTurnBubble(turn) {
   return `
         <div class="turn-bubble ${turn.speaker}">
-          <div class="speaker">${turn.emoji} ${turn.name} · ${turn.round}</div>
-          <div class="text">${turn.text}</div>
+          <div class="speaker">${esc(turn.emoji)} ${esc(turn.name)} · ${esc(turn.round)}</div>
+          <div class="text">${esc(turn.text)}</div>
         </div>
       `;
 }
@@ -93,14 +99,15 @@ function renderDebate() {
   const errorHtml = state.turnError
     ? `
       <div class="error-bubble">
-        <div>Oops — ${state.turnError.message}</div>
+        <div>Oops — ${esc(state.turnError.message)}</div>
         <button class="retry-button" id="retry-button">Try again</button>
       </div>
     `
     : '';
 
   app.innerHTML = `
-    <h1>${state.topic}</h1>
+    <h1>${esc(state.topic)}</h1>
+    <div class="tally">${tallyLine()}</div>
     <div class="turns">${turnsHtml}${thinkingHtml}${errorHtml}</div>
   `;
 
@@ -120,7 +127,7 @@ function renderDebate() {
 
 function renderVerdict() {
   app.innerHTML = `
-    <h1>${state.topic}</h1>
+    <h1>${esc(state.topic)}</h1>
     <div class="turns">
       ${state.transcript.map(renderTurnBubble).join('')}
     </div>
