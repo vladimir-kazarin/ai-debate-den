@@ -27,3 +27,22 @@ total. When they're done, you pick the winner.
 - Your `ANTHROPIC_API_KEY` is only ever used server-side.
 - No accounts, no server-side persistence — the win tally lives only
   in your browser.
+
+## Deploy (Fly.io)
+
+Live at https://ai-debate-den.fly.dev/. The server serves the built
+frontend itself in production (`npm run build` → `dist/`), and
+`/api/debate` is rate-limited to 5 debate-starts per IP per hour since
+each one calls the paid Anthropic API.
+
+To redeploy after changes:
+
+```
+fly deploy --app ai-debate-den
+```
+
+To update the API key:
+
+```
+fly secrets set ANTHROPIC_API_KEY=... --app ai-debate-den
+```

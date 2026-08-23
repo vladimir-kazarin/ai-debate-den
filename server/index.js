@@ -1,16 +1,31 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import dotenv from 'dotenv';
+import rateLimit from 'express-rate-limit';
 import { createDebateRunner } from './debate.js';
 
 dotenv.config();
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.join(__dirname, '..', 'dist');
+
 const app = express();
+app.set('trust proxy', 1); // behind Fly.io's proxy — read the real client IP for rate limiting
 app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 
-app.get('/api/debate', async (req, res) => {
+const debateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 5, // 5 debate-starts per IP per hour — each debate is up to 6 paid API calls
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "That's a lot of debating! Pip and Hazel need a breather — try again in a bit." },
+});
+
+app.get('/api/debate', debateLimiter, async (req, res) => {
   const topic = (req.query.topic || '').toString().trim();
 
   if (!topic) {
@@ -55,6 +70,16 @@ app.get('/api/debate', async (req, res) => {
   } finally {
     res.end();
   }
+});
+
+// Serve the built frontend (npm run build → dist/) when present — used in production/Docker.
+// In local dev the Vite dev server (npm run dev) serves the frontend instead, so dist/ won't exist.
+app.use(express.static(DIST_DIR));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(DIST_DIR, 'index.html'), (err) => {
+    if (err) next();
+  });
 });
 
 app.listen(PORT, () => {

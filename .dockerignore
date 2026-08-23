@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.example
+.git
+.gitignore
+.superpowers
+docs
+README.md
+*.md
