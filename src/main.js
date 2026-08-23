@@ -69,17 +69,17 @@ function renderLanding() {
   });
 }
 
-function renderDebate() {
-  const turnsHtml = state.transcript
-    .map(
-      (turn) => `
+function renderTurnBubble(turn) {
+  return `
         <div class="turn-bubble ${turn.speaker}">
           <div class="speaker">${turn.emoji} ${turn.name} · ${turn.round}</div>
           <div class="text">${turn.text}</div>
         </div>
-      `
-    )
-    .join('');
+      `;
+}
+
+function renderDebate() {
+  const turnsHtml = state.transcript.map(renderTurnBubble).join('');
 
   const nextSpeakerId = state.transcript.length < TOTAL_TURNS
     ? (state.transcript.length % 2 === 0 ? 'pip' : 'hazel')
@@ -122,16 +122,7 @@ function renderVerdict() {
   app.innerHTML = `
     <h1>${state.topic}</h1>
     <div class="turns">
-      ${state.transcript
-        .map(
-          (turn) => `
-            <div class="turn-bubble ${turn.speaker}">
-              <div class="speaker">${turn.emoji} ${turn.name} · ${turn.round}</div>
-              <div class="text">${turn.text}</div>
-            </div>
-          `
-        )
-        .join('')}
+      ${state.transcript.map(renderTurnBubble).join('')}
     </div>
     <div class="verdict">
       <h2>Who won the debate?</h2>
